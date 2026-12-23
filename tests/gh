@@ -1,0 +1,66 @@
+#!/bin/sh
+# A gh for the tests: `gh <dir> api -i ... <endpoint>` answers from files.
+# An endpoint's file is its path without the query, with `_` for `/`, as
+# <dir>/<file>.json, with extra headers in <file>.head and a status line in
+# <file>.status. A file `signed-out` or `offline` in <dir> plays those.
+# Every request goes to <dir>/log.
+dir=$1
+shift
+for last; do :; done
+validator=
+method=GET
+while [ $# -gt 0 ]; do
+    case "$1" in
+    --method) method=$2; shift ;;
+    -H) case "$2" in If-*) validator=${2#*: } ;; esac; shift ;;
+    esac
+    shift
+done
+
+if [ -e "$dir/signed-out" ]; then
+    echo "To get started with GitHub CLI, please run:  gh auth login" >&2
+    exit 4
+fi
+if [ -e "$dir/offline" ]; then
+    echo "error connecting to api.github.com" >&2
+    exit 1
+fi
+file=$dir/$(printf %s "${last%%\?*}" | tr / _)
+if [ "$method" = PATCH ]; then
+    echo "PATCH $last" >>"$dir/log"
+    if [ -e "$dir/refuse" ]; then
+        printf 'HTTP/2.0 403 Forbidden\r\n\r\n{}'
+        exit 1
+    fi
+    printf 'HTTP/2.0 205 Reset Content\r\n\r\n'
+    exit 0
+fi
+if [ -e "$file.status" ]; then
+    echo "GET $last failed" >>"$dir/log"
+    printf 'HTTP/2.0 %s\r\n' "$(cat "$file.status")"
+    [ -e "$file.head" ] && cat "$file.head"
+    printf '\r\n{}'
+    echo "gh: HTTP error" >&2
+    exit 1
+fi
+if [ ! -e "$file.json" ]; then
+    echo "GET $last 404" >>"$dir/log"
+    printf 'HTTP/2.0 404 Not Found\r\n\r\n{"message":"Not Found"}'
+    echo "gh: Not Found (HTTP 404)" >&2
+    exit 1
+fi
+etag="\"$(cksum <"$file.json" | tr ' ' -)\""
+if [ "$validator" = "$etag" ]; then
+    echo "GET $last 304" >>"$dir/log"
+    # As gh prints it: plain newlines, and an error.
+    printf 'HTTP/2.0 304 Not Modified\nEtag: %s\n' "$etag"
+    [ -e "$file.head" ] && cat "$file.head"
+    printf '\r\n'
+    echo "gh: HTTP 304" >&2
+    exit 1
+fi
+echo "GET $last 200" >>"$dir/log"
+printf 'HTTP/2.0 200 OK\r\nEtag: %s\r\nX-Ratelimit-Limit: 5000\r\nX-Ratelimit-Remaining: 4900\r\n' "$etag"
+[ -e "$file.head" ] && cat "$file.head"
+printf '\r\n'
+cat "$file.json"

@@ -1,0 +1,54 @@
+# GitHub on the island, through the `gh` CLI. Copy this section into
+# ~/.config/mochi/config.toml.
+
+[module.github]
+# Minutes between two readings of the notifications. GitHub may ask for more.
+# notifications_minutes = 2
+
+# Minutes between two checks of the workflow runs; 0 never checks them, and
+# failed runs then only come from GitHub's own notifications.
+# ci_minutes = 5
+
+# How many repositories to check for workflow runs, the last pushed first.
+# max_repos = 10
+
+# Only these repositories, as "owner/name" or "owner/*"; empty for the
+# notifications of all of them and the runs of your own.
+# repos = []
+
+# Never these repositories, as "owner/name" or "owner/*".
+# ignore = []
+
+# No notice for what you did yourself, like your own comment or merge. A
+# failed run is always said, whoever started it.
+# ignore_own = true
+
+# Show the bubble with the unread count.
+# bubble = true
+
+# Seconds a notice stays on the island.
+# notice_seconds = 8
+
+# Say when a workflow run fails.
+# notice_ci = true
+
+# Say when a branch whose runs failed is green again.
+# notice_green = true
+
+# Say when a pull request comes in or changes.
+# notice_pull_requests = true
+
+# Say when an issue comes in or changes.
+# notice_issues = true
+
+# Say when a review is asked from you.
+# notice_reviews = true
+
+# Say when you or your team are mentioned.
+# notice_mentions = true
+
+# Say when a release comes out in a repository you watch.
+# notice_releases = false
+
+# Say the rest: discussions, commit comments, security alerts, invitations.
+# notice_other = false

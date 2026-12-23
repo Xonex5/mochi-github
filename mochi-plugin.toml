@@ -1,0 +1,76 @@
+# GitHub in Mochi: a word on the island when a CI run fails or a pull
+# request or an issue comes in, a bubble with the unread count, a control
+# center card and a page. It reads GitHub through the `gh` CLI, with the
+# account that's signed in there.
+
+[plugin]
+id = "github"
+name = "GitHub"
+version = "0.1.0"
+description = "Failed CI runs, pull requests and issues from GitHub on the island"
+authors = ["Xonex5"]
+api = 1
+
+[backend]
+exec = "bin/github"
+build = "cargo build --release --locked --target-dir target && install -Dm755 target/release/github bin/github"
+needs = ["gh", "xdg-open"]
+
+# Coming back online reads GitHub at once instead of after the wait.
+[uses]
+state = ["network"]
+
+[bubbles]
+area = "right"
+
+[[actions]]
+name = "status"
+description = "Print the unread notifications, with their ids, and each repository's last CI state"
+
+[[actions]]
+name = "refresh"
+description = "Read GitHub now; answers once the result is published"
+
+[[actions]]
+name = "open"
+description = "Open a notification or a CI run in the browser"
+args = [{ name = "id", description = "An id from `mochi ipc github status`" }]
+
+[[actions]]
+name = "read"
+description = "Mark a notification as read on GitHub"
+args = [{ name = "id", description = "An id from `mochi ipc github status`" }]
+
+[[contributions]]
+target = "control-center"
+kind = "card"
+id = "github"
+view = "Card"
+title = "GitHub"
+icon = "fork_right"
+order = 60
+options = { span = 1 }
+
+[[contributions]]
+target = "control-center"
+kind = "page"
+id = "github"
+view = "Page"
+title = "GitHub"
+icon = "fork_right"
+
+[settings.notifications_minutes]
+min = 1
+max = 60
+
+[settings.ci_minutes]
+min = 0
+max = 120
+
+[settings.max_repos]
+min = 1
+max = 50
+
+[settings.notice_seconds]
+min = 2
+max = 60
