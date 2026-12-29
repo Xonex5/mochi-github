@@ -27,7 +27,7 @@ In `~/.config/mochi/plugins.toml`:
 
 ```toml
 [plugins.github]
-source = "path:~/code/mochi-github"
+source = "git:github.com/Xonex5/mochi-github"
 ```
 
 Add `"github"` to `modules` in `~/.config/mochi/config.toml`, then:
