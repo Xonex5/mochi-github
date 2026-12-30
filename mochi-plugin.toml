@@ -6,7 +6,7 @@
 [plugin]
 id = "github"
 name = "GitHub"
-version = "0.1.0"
+version = "0.2.0"
 description = "Failed CI runs, pull requests and issues from GitHub on the island"
 authors = ["Xonex5"]
 api = 1

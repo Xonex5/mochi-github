@@ -1,0 +1,54 @@
+{
+  "root": {
+    "type": "column",
+    "align": "stretch",
+    "gap": "small",
+    "children": [
+      {
+        "type": "view",
+        "if": "=payload.problem != null",
+        "module": "github",
+        "view": "Problem",
+        "payload": "=payload.problem"
+      },
+      {
+        "type": "row",
+        "if": "=payload.problem == null || payload.ready",
+        "gap": "small",
+        "children": [
+          {
+            "type": "column",
+            "grow": true,
+            "align": "stretch",
+            "children": [
+              {
+                "type": "text",
+                "text": "=!payload.ready ? 'Reading GitHub…' : payload.count == 0 ? 'Nothing unread' : format('{}{} unread', payload.count, payload.more ? '+' : '')",
+                "size": "title",
+                "weight": "title"
+              },
+              {
+                "type": "text",
+                "if": "=len(payload.repos) > 0",
+                "wrap": true,
+                "text": "=payload.failing == 1 ? format('CI fails in {}', payload.repos[0].repo) : payload.failing > 1 ? format('CI fails in {} repositories', payload.failing) : payload.running ? 'CI is running' : 'CI is fine'",
+                "size": "caption",
+                "color": "=payload.failing > 0 ? 'danger' : 'muted'"
+              }
+            ]
+          },
+          {"type": "icon-button", "icon": "refresh", "on-click": {"command": ["github", "refresh"]}}
+        ]
+      },
+      {
+        "type": "row",
+        "for": "=payload.last",
+        "gap": "small",
+        "children": [
+          {"type": "symbol", "name": "=item.icon", "size": 15, "color": "muted"},
+          {"type": "text", "grow": true, "wrap": true, "text": "=item.title", "size": "caption"}
+        ]
+      }
+    ]
+  }
+}

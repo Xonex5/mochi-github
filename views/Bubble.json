@@ -1,0 +1,34 @@
+{
+  "root": {
+    "type": "row",
+    "height": 26,
+    "padding-x": "small",
+    "gap": "tiny",
+    "justify": "center",
+    "children": [
+      {
+        "type": "stack",
+        "children": [
+          {"type": "symbol", "name": "fork_right", "size": 15},
+          {
+            "type": "row",
+            "if": "=(payload.failing ?? 0) > 0",
+            "width": 19,
+            "height": 19,
+            "align": "start",
+            "justify": "end",
+            "children": [
+              {"type": "row", "width": 7, "height": 7, "radius": "full", "background": "danger", "children": []}
+            ]
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "text": "=format('{}{}', payload.count ?? 0, payload.more ? '+' : '')",
+        "size": "caption",
+        "weight": "title"
+      }
+    ]
+  }
+}

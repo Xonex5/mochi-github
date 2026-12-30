@@ -15,6 +15,7 @@ It reads GitHub through the `gh` CLI with the account signed in there, and never
 
 ## Needs
 
+- Mochi 0.5.0 or newer. The last version for Mochi 0.4.8 is commit `2cefe82`.
 - `gh`, signed in with `gh auth login`. A classic token needs the `repo` scope, which `gh auth login` asks for.
 - `xdg-open`, from xdg-utils.
 - `cargo`, to build it.

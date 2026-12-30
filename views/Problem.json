@@ -1,0 +1,19 @@
+{
+  "root": {
+    "type": "row",
+    "width": "fill",
+    "gap": "medium",
+    "children": [
+      {"type": "symbol", "name": "=payload.icon ?? 'cloud_off'", "size": 20, "color": "muted"},
+      {
+        "type": "column",
+        "grow": true,
+        "align": "stretch",
+        "children": [
+          {"type": "text", "wrap": true, "text": "=payload.text ?? ''", "weight": "label"},
+          {"type": "text", "wrap": true, "text": "=payload.fix ?? ''", "size": "caption", "color": "muted"}
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "root": {
+    "type": "row",
+    "padding-x": "padding",
+    "padding-y": "medium",
+    "gap": "medium",
+    "children": [
+      {
+        "type": "symbol",
+        "name": "=payload.icon ?? 'notifications'",
+        "size": 20,
+        "color": "=payload.tone == 'danger' ? 'danger' : payload.tone == 'success' ? 'success' : 'accent'"
+      },
+      {
+        "type": "column",
+        "align": "stretch",
+        "width": "=max(len(payload.title) * 7.5, (len(payload.label) + len(payload.repo)) * 6.2 + 12) > 380 ? 380 : null",
+        "children": [
+          {
+            "type": "text",
+            "wrap": true,
+            "text": "=payload.label && payload.repo ? format('{} · {}', payload.label, payload.repo) : payload.label || payload.repo",
+            "size": "caption",
+            "weight": "label",
+            "color": "muted"
+          },
+          {"type": "text", "wrap": true, "text": "=payload.title ?? ''", "weight": "title"}
+        ]
+      }
+    ]
+  }
+}

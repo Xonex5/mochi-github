@@ -1,0 +1,111 @@
+{
+  "root": {
+    "type": "column",
+    "align": "stretch",
+    "gap": "small",
+    "children": [
+      {
+        "type": "row",
+        "height": "control",
+        "children": [
+          {
+            "type": "text",
+            "grow": true,
+            "text": "=!payload.ready ? 'GitHub' : payload.count == 0 ? 'Nothing unread' : format('{}{} unread', payload.count, payload.more ? '+' : '')",
+            "size": "title",
+            "weight": "title"
+          },
+          {"type": "button", "text": "Refresh", "icon": "refresh", "on-click": {"command": ["github", "refresh"]}}
+        ]
+      },
+      {
+        "type": "view",
+        "if": "=payload.problem != null",
+        "module": "github",
+        "view": "Problem",
+        "payload": "=payload.problem"
+      },
+      {
+        "type": "list-row",
+        "for": "=payload.unread",
+        "key": "=item.id",
+        "icon": "=item.icon",
+        "title": "=item.title",
+        "subtitle": "=format('{} · {} · {}', item.repo, item.label, item.when)",
+        "on-click": [{"command": ["control-center", "close"]}, {"command": ["github", "open", "=item.id"]}],
+        "trailing": {
+          "type": "row",
+          "gap": "small",
+          "children": [
+            {
+              "type": "button",
+              "text": "Open",
+              "on-click": [{"command": ["control-center", "close"]}, {"command": ["github", "open", "=item.id"]}]
+            },
+            {
+              "type": "button",
+              "text": "Mark as read",
+              "opacity": "=item.marking ? 0.5 : 1",
+              "on-click": {"command": ["github", "read", "=item.id"]}
+            }
+          ]
+        }
+      },
+      {
+        "type": "text",
+        "if": "=len(payload.repos) > 0",
+        "padding-y": "tiny",
+        "text": "Last CI runs",
+        "size": "caption",
+        "weight": "title",
+        "color": "muted"
+      },
+      {
+        "type": "stack",
+        "for": "=payload.repos",
+        "key": "=item.id",
+        "children": [
+          {
+            "type": "list-row",
+            "title": "=item.repo",
+            "subtitle": "=format('{} · {} on {} · {}', item.state == 'failed' ? 'Failed' : item.state == 'running' ? 'Running' : item.state == 'passed' ? 'Passed' : 'Cancelled or skipped', item.workflow, item.branch, item.when)",
+            "on-click": [{"command": ["control-center", "close"]}, {"command": ["github", "open", "=item.id"]}],
+            "trailing": {
+              "type": "button",
+              "text": "Open",
+              "on-click": [{"command": ["control-center", "close"]}, {"command": ["github", "open", "=item.id"]}]
+            }
+          },
+          {
+            "type": "row",
+            "width": "fill",
+            "padding-x": "padding",
+            "children": [
+              {
+                "type": "row",
+                "width": 34,
+                "justify": "center",
+                "children": [
+                  {
+                    "type": "symbol",
+                    "name": "=item.state == 'failed' ? 'error' : item.state == 'running' ? 'pending' : item.state == 'passed' ? 'check_circle' : 'cancel'",
+                    "size": 20,
+                    "color": "=item.state == 'failed' ? 'danger' : item.state == 'passed' ? 'success' : 'muted'"
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "type": "text",
+        "if": "=payload.ready && payload.problem == null && len(payload.repos) == 0",
+        "wrap": true,
+        "text": "No workflow runs in your recent repositories",
+        "size": "caption",
+        "color": "muted"
+      }
+    ]
+  }
+}

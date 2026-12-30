@@ -111,6 +111,7 @@ impl World {
             open: words(&["sh", "-c", "echo \"$1\" >>\"$0/opened\"", dir]),
             memory: self.dir.join("state/github.json"),
             gap: Duration::ZERO,
+            tick: Duration::from_millis(100),
         }
     }
 }
@@ -301,6 +302,58 @@ async fn the_first_reading_is_quiet_and_a_restart_too() {
     let mut mochid = Mochid::start(&world, json!({})).await;
     assert_eq!(mochid.refresh().await, Vec::<Value>::new());
     mochid.stop().await;
+}
+
+#[tokio::test]
+async fn the_views_get_how_long_ago_and_it_moves_on_by_itself() {
+    let world = World::new("ago");
+    let long = "A title that goes on for longer than the card has room for";
+    world.json(
+        "notifications",
+        json!([
+            thread("1", "Issue", "subscribed", long, Some("issues/1"), 57),
+            thread("2", "Issue", "subscribed", "Two", Some("issues/2"), 7300),
+            thread("3", "Issue", "subscribed", "Three", Some("issues/3"), 9000),
+        ]),
+    );
+    world.runs(&[(1, 1, "", 200)]);
+    let mut mochid = Mochid::start(&world, json!({})).await;
+    let state = &mochid.state;
+    assert_eq!(state["unread"][0]["when"], "just now");
+    assert_eq!(state["unread"][1]["when"], "2 h ago");
+    assert_eq!(state["last"].as_array().unwrap().len(), 2);
+    assert_eq!(
+        state["last"][0]["title"],
+        "A title that goes on for longer than…"
+    );
+    while mochid.state["unread"][0]["when"] != "1 min ago" {
+        mochid.next().await;
+    }
+    assert_eq!(mochid.state["repos"][0]["when"], "3 min ago");
+    // Asked GitHub nothing for that.
+    assert_eq!(
+        world.log().matches("GET notifications").count(),
+        1,
+        "{}",
+        world.log()
+    );
+    mochid.stop().await;
+}
+
+#[test]
+fn the_tooltip_says_what_the_bubble_counts() {
+    let text = |count: usize, more: bool, failing: usize| {
+        tooltip(&json!({ "count": count, "more": more, "failing": failing }))
+    };
+    assert_eq!(text(3, false, 0), "3 unread on GitHub");
+    assert_eq!(
+        text(50, true, 1),
+        "50+ unread on GitHub, CI fails in 1 repository"
+    );
+    assert_eq!(
+        text(1, false, 2),
+        "1 unread on GitHub, CI fails in 2 repositories"
+    );
 }
 
 #[tokio::test]

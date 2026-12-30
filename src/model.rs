@@ -36,6 +36,27 @@ pub fn moment(text: &str) -> i64 {
     days * 86_400 + hour * 3600 + minute * 60 + second
 }
 
+/// `at` in a few words as of `now`, like `5 min ago`. Both are in seconds
+/// since 1970.
+pub fn ago(at: i64, now: i64) -> String {
+    match (now - at) / 60 {
+        ..1 => "just now".to_owned(),
+        minutes @ 1..60 => format!("{minutes} min ago"),
+        minutes @ 60..1440 => format!("{} h ago", minutes / 60),
+        minutes => format!("{} d ago", minutes / 1440),
+    }
+}
+
+/// `text` in at most `longest` characters, cut with an ellipsis. The views
+/// can't cut a text themselves, except a list row's.
+pub fn short(text: &str, longest: usize) -> String {
+    if text.chars().count() <= longest {
+        return text.to_owned();
+    }
+    let cut: String = text.chars().take(longest - 1).collect();
+    format!("{}…", cut.trim_end())
+}
+
 /// What a notice is about; the settings turn each on or off.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Kind {
@@ -485,6 +506,31 @@ mod tests {
             "repository": { "full_name": "octo/app" },
         }))
         .unwrap()
+    }
+
+    #[test]
+    fn says_how_long_ago_in_a_few_words() {
+        let text = |seconds: i64| ago(1_000_000, 1_000_000 + seconds);
+        // A clock behind GitHub's too.
+        assert_eq!((text(-90), text(59)), ("just now".into(), text(0)));
+        assert_eq!(
+            (text(60), text(3599)),
+            ("1 min ago".into(), "59 min ago".into())
+        );
+        assert_eq!(
+            (text(3600), text(86_399)),
+            ("1 h ago".into(), "23 h ago".into())
+        );
+        assert_eq!(
+            (text(86_400), text(200_000)),
+            ("1 d ago".into(), "2 d ago".into())
+        );
+    }
+
+    #[test]
+    fn cuts_a_long_title() {
+        assert_eq!(short("é three", 7), "é three");
+        assert_eq!(short("one two three", 9), "one two…");
     }
 
     #[test]

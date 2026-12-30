@@ -22,6 +22,7 @@ use mochi_sdk::{
 };
 use serde::Deserialize;
 use tokio::sync::{mpsc, watch as channel};
+use tokio::time::MissedTickBehavior;
 
 use gh::{Fault, Gh};
 use model::Kind;
@@ -133,6 +134,8 @@ struct Outside {
     memory: PathBuf,
     /// The least time between two checks of the runs, even when asked.
     gap: Duration,
+    /// How often the texts like `5 min ago` are looked at again.
+    tick: Duration,
 }
 
 impl Outside {
@@ -162,6 +165,7 @@ impl Outside {
             open,
             memory: memory::default_path(),
             gap: Duration::from_secs(60),
+            tick: Duration::from_secs(60),
         }
     }
 }
@@ -187,6 +191,10 @@ enum Done {
     /// A page opened, or not; the command when one asked for it.
     Opened(Result<(), String>, Option<ModuleCommand>),
 }
+
+/// The longest title in a notice, about two lines of it, and in the card.
+const NOTICE_TITLE: usize = 100;
+const CARD_TITLE: usize = 38;
 
 /// How long after marking a notification as read GitHub may still list it.
 const SETTLED: Duration = Duration::from_secs(60);
@@ -240,6 +248,8 @@ async fn serve(mut ctx: ModuleCtx, outside: Outside) -> Result<(), mochi_sdk::Er
     // `refresh` commands, each with the count that answers it.
     let mut waiting: Vec<(u64, ModuleCommand)> = Vec::new();
     let mut online = None;
+    let mut tick = tokio::time::interval(outside.tick);
+    tick.set_missed_tick_behavior(MissedTickBehavior::Delay);
 
     loop {
         tokio::select! {
@@ -284,6 +294,8 @@ async fn serve(mut ctx: ModuleCtx, outside: Outside) -> Result<(), mochi_sdk::Er
                 }
             }
             Some(done) = finished.recv() => plugin.finished(&ctx, done),
+            // Publishes only when a text changed.
+            _ = tick.tick() => plugin.publish(&ctx),
         }
     }
 }
@@ -321,6 +333,7 @@ impl Plugin {
     }
 
     fn state(&self) -> Value {
+        let now = model::now();
         json!({
             "ready": self.view.ready,
             "problem": self.view.fault.map(|problem| json!({
@@ -336,6 +349,12 @@ impl Plugin {
             "count": self.unread().count(),
             "more": self.view.more,
             "failing": self.failing(),
+            "running": self.view.repos.iter().any(|repo| repo.state == "running"),
+            // The card's.
+            "last": self.unread().take(2).map(|unread| json!({
+                "icon": unread.icon,
+                "title": model::short(&unread.title, CARD_TITLE),
+            })).collect::<Vec<_>>(),
             "unread": self.unread().map(|unread| json!({
                 "id": unread.id,
                 "repo": unread.repo,
@@ -343,6 +362,7 @@ impl Plugin {
                 "label": unread.label,
                 "icon": unread.icon,
                 "at": unread.at,
+                "when": model::ago(unread.at, now),
                 "marking": self.marking.contains(&unread.id),
             })).collect::<Vec<_>>(),
             "repos": self.view.repos.iter().map(|repo| json!({
@@ -352,6 +372,7 @@ impl Plugin {
                 "workflow": repo.workflow,
                 "branch": repo.branch,
                 "at": repo.at,
+                "when": model::ago(repo.at, now),
             })).collect::<Vec<_>>(),
         })
     }
@@ -392,6 +413,7 @@ impl Plugin {
             let mut spec = BubbleSpec::new("Bubble")
                 .key("unread")
                 .area(Area::Right)
+                .tooltip(tooltip(&payload))
                 .payload(payload.clone());
             if news {
                 spec = spec.news();
@@ -417,7 +439,7 @@ impl Plugin {
                     _ => "accent",
                 },
                 "label": one.label,
-                "title": one.title,
+                "title": model::short(&one.title, NOTICE_TITLE),
                 "repo": one.repo,
             }),
             several => json!({
@@ -620,6 +642,17 @@ fn unknown(id: &str) -> String {
 /// A title for a terminal: without control characters.
 fn plain(text: &str) -> String {
     text.chars().filter(|char| !char.is_control()).collect()
+}
+
+/// What the pointer resting on the bubble shows, from the bubble's payload.
+fn tooltip(payload: &Value) -> String {
+    let more = if payload["more"] == true { "+" } else { "" };
+    let unread = format!("{}{more} unread on GitHub", payload["count"]);
+    match payload["failing"].as_u64() {
+        None | Some(0) => unread,
+        Some(1) => format!("{unread}, CI fails in 1 repository"),
+        Some(failing) => format!("{unread}, CI fails in {failing} repositories"),
+    }
 }
 
 /// `2 failed CI runs, 1 issue`.
